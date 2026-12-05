@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mio Pizza | Napoletana in Mansoura</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+  <header>
+    <a href="#" class="logo">mio</a>
+    <nav class="nav">
+      <div class="social">
+        <a href="#" class="js-ig" target="_blank" rel="noopener">Instagram</a>
+        <a href="#" class="js-fb" target="_blank" rel="noopener">Facebook</a>
+      </div>
+      <button class="cart-btn" id="openCart">Cart (<span id="count">0</span>)</button>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Napoletana pizza, made fresh in Mansoura</h1>
+    <p>Soft, blistered crust. Fresh basil. Real mozzarella. Order online and we'll bring it to your door.</p>
+    <a href="#menu" class="cta">Order now</a>
+  </div>
+
+  <section id="menu">
+    <h2>Menu</h2>
+    <div class="menu" id="menuList"></div>
+  </section>
+
+  <footer>
+    <strong>Mio Pizza Napoletana - Mansoura, Egypt</strong>
+    <div class="social">
+      <a href="#" class="js-ig" target="_blank" rel="noopener">Instagram</a>
+      <a href="#" class="js-fb" target="_blank" rel="noopener">Facebook</a>
+      <a href="#" class="js-wa" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+  </footer>
+
+  <div class="overlay" id="overlay"></div>
+
+  <aside class="cart-panel" id="cartPanel" aria-label="Cart">
+    <div class="cart-head">
+      <h2>Your order</h2>
+      <button class="close" id="closeCart" aria-label="Close cart">×</button>
+    </div>
+
+    <div id="items"></div>
+    <div class="total"><span>Total</span><span id="total">EGP 0</span></div>
+
+    <form id="orderForm">
+      <input type="text" id="name" placeholder="Your name" required>
+      <input type="tel" id="phone" placeholder="Phone number" required>
+      <textarea id="address" rows="2" placeholder="Delivery address" required></textarea>
+      <textarea id="notes" rows="2" placeholder="Notes (optional)"></textarea>
+      <button type="submit" class="order-btn">Send order on WhatsApp</button>
+    </form>
+    <p class="msg" id="msg"></p>
+  </aside>
+
+  <script>
+    // ====== EDIT THESE ======
+    const WHATSAPP_NUMBER = "201041098496";
+    const INSTAGRAM_URL = "https://www.instagram.com/mio.pizza.eg";
+    const FACEBOOK_URL = "https://www.facebook.com/share/1DjUkfA5Pr/";
+
+    // Placeholder menu: replace with the real names and prices
+    const pizzas = [
+      { id: 1, name: "Margherita", desc: "Tomato sauce, fior di latte mozzarella, fresh basil.", price: 150 },
+      { id: 2, name: "Pepperoni", desc: "Tomato sauce, mozzarella, pepperoni, fresh basil.", price: 190 },
+      { id: 3, name: "Marinara", desc: "Tomato sauce, garlic, oregano, olive oil.", price: 130 },
+      { id: 4, name: "Quattro Formaggi", desc: "Mozzarella, gorgonzola, parmesan, provolone.", price: 210 },
+      { id: 5, name: "Funghi", desc: "Mozzarella, mushrooms, garlic, parsley.", price: 180 },
+      { id: 6, name: "Diavola", desc: "Spicy salami, chili oil, mozzarella.", price: 200 }
+    ];
+    // ========================
+
+    let cart = {};
+    const $ = id => document.getElementById(id);
+
+    document.querySelectorAll(".js-ig").forEach(a => a.href = INSTAGRAM_URL);
+    document.querySelectorAll(".js-fb").forEach(a => a.href = FACEBOOK_URL);
+    document.querySelectorAll(".js-wa").forEach(a => a.href = "https://wa.me/" + WHATSAPP_NUMBER);
+
+    $("menuList").innerHTML = pizzas.map(p => `
+      <article class="card">
+        <div class="icon">🍕</div>
+        <h3>${p.name}</h3>
+        <p>${p.desc}</p>
+        <div class="row">
+          <span class="price">EGP ${p.price}</span>
+          <button class="add" data-id="${p.id}">Add</button>
+        </div>
+      </article>
+    `).join("");
+
+    function render() {
+      const ids = Object.keys(cart);
+      let total = 0, count = 0;
+
+      $("items").innerHTML = ids.length
+        ? ids.map(id => {
+            const p = pizzas.find(x => x.id == id);
+            const q = cart[id];
+            total += p.price * q;
+            count += q;
+            return `
+              <div class="item">
+                <span>${p.name}</span>
+                <div class="qty">
+                  <button data-minus="${id}" aria-label="Remove one">−</button>
+                  <span>${q}</span>
+                  <button data-plus="${id}" aria-label="Add one">+</button>
+                </div>
+                <span>EGP ${p.price * q}</span>
+              </div>`;
+          }).join("")
+        : '<p class="empty">Your cart is empty. Pick a pizza from the menu.</p>';
+
+      $("total").textContent = "EGP " + total;
+      $("count").textContent = count;
+    }
+
+    function openCart(open) {
+      $("cartPanel").classList.toggle("open", open);
+      $("overlay").classList.toggle("show", open);
+    }
+
+    document.addEventListener("click", e => {
+      const t = e.target;
+      if (t.dataset.id) { cart[t.dataset.id] = (cart[t.dataset.id] || 0) + 1; $("msg").textContent = ""; render(); }
+      if (t.dataset.plus) { cart[t.dataset.plus]++; render(); }
+      if (t.dataset.minus) {
+        cart[t.dataset.minus]--;
+        if (cart[t.dataset.minus] <= 0) delete cart[t.dataset.minus];
+        render();
+      }
+    });
+
+    $("openCart").onclick = () => openCart(true);
+    $("closeCart").onclick = () => openCart(false);
+    $("overlay").onclick = () => openCart(false);
+
+    // Build the order and open WhatsApp
+    $("orderForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const ids = Object.keys(cart);
+      if (!ids.length) { $("msg").textContent = "Add a pizza to your cart first."; return; }
+
+      let total = 0;
+      const lines = ids.map(id => {
+        const p = pizzas.find(x => x.id == id);
+        total += p.price * cart[id];
+        return `${cart[id]} x ${p.name} - EGP ${p.price * cart[id]}`;
+      });
+
+      const text = [
+        "New order from the website:",
+        "",
+        ...lines,
+        "",
+        "Total: EGP " + total,
+        "",
+        "Name: " + $("name").value,
+        "Phone: " + $("phone").value,
+        "Address: " + $("address").value,
+        $("notes").value ? "Notes: " + $("notes").value : ""
+      ].join("\n");
+
+      window.open("https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(text), "_blank");
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
